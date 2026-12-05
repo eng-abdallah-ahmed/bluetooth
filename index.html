@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>أداة البلوتوث</title>
+<style>
+  :root {
+    --bg: #0f1218;
+    --card: #1a2030;
+    --card2: #222b40;
+    --accent: #38bdf8;
+    --accent2: #0ea5e9;
+    --text: #e8edf5;
+    --muted: #9aa7bd;
+    --ok: #34d399;
+    --err: #f87171;
+    --warn: #fbbf24;
+    --mono: 'Courier New', monospace;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 0 0 60px;
+    background: var(--bg); color: var(--text);
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    font-size: 16px; line-height: 1.6;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 1.5rem; margin: 10px 0 4px; }
+  .note {
+    background: var(--card2); border-right: 4px solid var(--warn);
+    border-radius: 10px; padding: 12px 14px; margin: 14px 0;
+    font-size: 0.95rem;
+  }
+  #status {
+    background: var(--card); border-radius: 10px; padding: 10px 14px;
+    margin: 12px 0; font-weight: bold; min-height: 1.6em;
+  }
+  #status.ok { color: var(--ok); }
+  #status.err { color: var(--err); }
+  #status.info { color: var(--muted); }
+  button {
+    font-family: inherit; font-size: 1rem; border: none; border-radius: 12px;
+    padding: 12px 20px; cursor: pointer; color: #04121f;
+    background: var(--accent); font-weight: bold;
+  }
+  button:active { transform: scale(0.97); }
+  button:disabled { opacity: 0.45; cursor: default; transform: none; }
+  #scanBtn {
+    display: block; width: 100%; font-size: 1.35rem; padding: 18px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    margin: 10px 0;
+  }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+  .row button { flex: 1; min-width: 120px; }
+  .btn-secondary { background: var(--card2); color: var(--text); }
+  .btn-danger { background: var(--err); color: #200505; }
+  .card {
+    background: var(--card); border-radius: 12px; padding: 14px;
+    margin: 12px 0;
+  }
+  .card h2 { font-size: 1.1rem; margin: 0 0 8px; color: var(--accent); }
+  .card h3 { font-size: 1rem; margin: 14px 0 6px; color: var(--text); }
+  .uuid { direction: ltr; unicode-bidi: embed; font-family: var(--mono); font-size: 0.82rem; color: var(--muted); word-break: break-all; }
+  label { display: block; margin: 8px 0 4px; color: var(--muted); font-size: 0.9rem; }
+  input[type=text], select {
+    width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #33405c;
+    background: var(--bg); color: var(--text); font-size: 1rem; font-family: inherit;
+  }
+  input[type=text].ltr { direction: ltr; text-align: left; font-family: var(--mono); }
+  .char {
+    border: 1px solid #2c3a55; border-radius: 10px; padding: 10px;
+    margin: 8px 0; background: var(--card2);
+  }
+  .char .props { font-size: 0.8rem; color: var(--muted); margin: 2px 0 8px; }
+  .char .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .char .actions button { padding: 8px 12px; font-size: 0.88rem; }
+  .char .writebox { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .char .writebox input { flex: 2; min-width: 140px; }
+  .char .writebox select { flex: 1; min-width: 90px; width: auto; }
+  .char .value { font-family: var(--mono); direction: ltr; text-align: left; font-size: 0.85rem; color: var(--ok); word-break: break-all; margin-top: 6px; }
+  #log {
+    background: #0a0d13; border-radius: 10px; padding: 10px;
+    font-family: var(--mono); font-size: 0.78rem; direction: ltr; text-align: left;
+    max-height: 320px; overflow-y: auto; white-space: pre-wrap; word-break: break-all;
+  }
+  #log .t { color: var(--muted); }
+  #log .svc { color: var(--warn); }
+  #log .hex { color: var(--ok); }
+  #log .txt { color: var(--accent); }
+  #log .sys { color: var(--err); }
+  .hidden { display: none; }
+  footer { text-align: center; color: var(--muted); font-size: 0.8rem; margin-top: 26px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🔵 أداة البلوتوث</h1>
+
+  <div class="note">
+    <b>مهم قبل ما تبدأ:</b> لازم تفتح البلوتوث من إعدادات الموبايل الأول،
+    لأن أي صفحة ويب مش بتقدر تفتح البلوتوث لوحدها — ده بيتعمل من إعدادات التليفون بس.
+    الصفحة دي بتشتغل على متصفح <b>كروم</b> في موبايل <b>أندرويد</b> بس.
+  </div>
+
+  <div id="status" class="info">جاهز. دوس «ابحث عن أجهزة» وانت قريب من الجهاز.</div>
+
+  <button id="scanBtn">🔍 ابحث عن أجهزة</button>
+
+  <div class="card">
+    <label for="extraServices">خدمات إضافية (UUID) — اختياري، لو جهازك له خدمة خاصة مش ظاهرة، حط رقمها هنا قبل البحث:</label>
+    <input type="text" id="extraServices" class="ltr" placeholder="0000ffe0-0000-1000-8000-00805f9b34fb">
+  </div>
+
+  <div id="deviceCard" class="card hidden">
+    <h2>الجهاز المتصل</h2>
+    <div id="deviceInfo"></div>
+    <div class="row">
+      <button id="disconnectBtn" class="btn-danger">قطع الاتصال</button>
+    </div>
+  </div>
+
+  <div id="servicesCard" class="card hidden">
+    <h2>الخدمات والخصائص</h2>
+    <div id="servicesList"></div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content: space-between; align-items: center;">
+      <h2 style="margin: 0;">سجل القيم الواردة</h2>
+      <button id="clearLogBtn" class="btn-secondary">مسح السجل</button>
+    </div>
+    <div id="log"></div>
+  </div>
+
+  <footer>تشتغل محليًا على موبايلك — مفيش أي بيانات بتتبعت لأي سيرفر.</footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var statusEl = document.getElementById('status');
+  var scanBtn = document.getElementById('scanBtn');
+  var disconnectBtn = document.getElementById('disconnectBtn');
+  var clearLogBtn = document.getElementById('clearLogBtn');
+  var deviceCard = document.getElementById('deviceCard');
+  var servicesCard = document.getElementById('servicesCard');
+  var deviceInfo = document.getElementById('deviceInfo');
+  var servicesList = document.getElementById('servicesList');
+  var logEl = document.getElementById('log');
+  var extraServicesEl = document.getElementById('extraServices');
+
+  var currentDevice = null;
+
+  var DEFAULT_SERVICES = [
+    'generic_access', 'generic_attribute', 'device_information', 'battery_service',
+    'heart_rate', 'health_thermometer', 'blood_pressure', 'glucose', 'current_time',
+    'immediate_alert', 'link_loss', 'tx_power', 'alert_notification', 'phone_alert_status',
+    'scan_parameters', 'running_speed_and_cadence', 'cycling_speed_and_cadence',
+    'cycling_power', 'location_and_navigation', 'environmental_sensing', 'body_composition',
+    'user_data', 'weight_scale', 'continuous_glucose_monitoring', 'fitness_machine',
+    'human_interface_device', 'indoor_positioning', 'pulse_oximeter', 'automation_io',
+    'mesh_provisioning', 'mesh_proxy', 'object_transfer', 'next_dst_change',
+    'internet_protocol_support', 'reconnection', 'bond_management',
+    '0000ffe0-0000-1000-8000-00805f9b34fb',
+    '0000fff0-0000-1000-8000-00805f9b34fb',
+    '0000fee0-0000-1000-8000-00805f9b34fb',
+    '6e400001-b5a3-f393-e0a9-e50e24dcca9e',
+    '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+    '00010203-0405-0607-0809-0a0b0c0d1912',
+    '0000ae00-0000-1000-8000-00805f9b34fb'
+  ];
+
+  function setStatus(msg, kind) {
+    statusEl.textContent = msg;
+    statusEl.className = kind || 'info';
+  }
+
+  function now() {
+    var d = new Date();
+    function p(n, l) { return String(n).padStart(l || 2, '0'); }
+    return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()) + '.' + p(d.getMilliseconds(), 3);
+  }
+
+  function logLine(html) {
+    var div = document.createElement('div');
+    div.innerHTML = html;
+    logEl.appendChild(div);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function logSys(msg) {
+    logLine('<span class="t">[' + now() + ']</span> <span class="sys">' + escapeHtml(msg) + '</span>');
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function bufToHex(buffer) {
+    var bytes = new Uint8Array(buffer);
+    var out = [];
+    for (var i = 0; i < bytes.length; i++) {
+      out.push(bytes[i].toString(16).padStart(2, '0').toUpperCase());
+    }
+    return out.join(' ');
+  }
+
+  function bufToText(buffer) {
+    try {
+      return new TextDecoder('utf-8').decode(new Uint8Array(buffer));
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function parseHexInput(str) {
+    var clean = str.replace(/0x/gi, '').replace(/[^0-9a-fA-F]/g, '');
+    if (clean.length === 0 || clean.length % 2 !== 0) {
+      throw new Error('صيغة الهيكس غلط — اكتب أرقام زوجية زي: 01 AB FF');
+    }
+    var bytes = new Uint8Array(clean.length / 2);
+    for (var i = 0; i < bytes.length; i++) {
+      bytes[i] = parseInt(clean.substr(i * 2, 2), 16);
+    }
+    return bytes;
+  }
+
+  function explainError(err) {
+    var name = (err && err.name) || '';
+    if (name === 'NotFoundError') {
+      return 'مفيش جهاز اتختار. لما قايمة الأجهزة تظهر، دوس على اسم جهازك وبعدين «اقتران». لو جهازك مش ظاهر: قربه من الموبايل، شغله، وتأكد إن البلوتوث مفتوح.';
+    }
+    if (name === 'SecurityError') {
+      return 'المتصفح رفض الطلب — لازم تدوس على الزرار بنفسك، والصفحة لازم تكون مفتوحة برابط https.';
+    }
+    if (name === 'NetworkError') {
+      return 'الاتصال بالجهاز فشل أو اتقطع — قرب الجهاز من الموبايل وحاول تاني.';
+    }
+    if (name === 'NotSupportedError') {
+      return 'المتصفح أو نظام التشغيل مش بيدعم العملية دي.';
+    }
+    if (name === 'InvalidStateError') {
+      return 'الجهاز مش متصل دلوقتي — اعمل بحث واتصل من الأول.';
+    }
+    if (name === 'NotReadableError' || name === 'NotWritableError') {
+      return 'الخاصية دي مش بتقبل القراءة/الكتابة على الجهاز ده.';
+    }
+    return 'حصل خطأ: ' + ((err && err.message) || err);
+    }
+
+  function checkSupport() {
+    if (!('bluetooth' in navigator)) {
+      setStatus('المتصفح ده مش بيدعم البلوتوث. لو انت على آيفون أو Safari: الآيفون وسفاري مش بيدعموا بلوتوث الويب خالص — افتح الصفحة دي من متصفح كروم على موبايل أندرويد.', 'err');
+      scanBtn.disabled = true;
+      return false;
+    }
+    return true;
+  }
+
+  function checkAvailability() {
+    if (!navigator.bluetooth || !navigator.bluetooth.getAvailability) return;
+    navigator.bluetooth.getAvailability().then(function (available) {
+      if (!available) {
+        setStatus('البلوتوث مقفول على الموبايل. افتحه من إعدادات التليفون الأول — الصفحة مش بتقدر تفتحه لوحدها.', 'err');
+      }
+    }).catch(function () {});
+    if (navigator.bluetooth.addEventListener) {
+      navigator.bluetooth.addEventListener('availabilitychanged', function (e) {
+        if (!e.value) {
+          setStatus('البلوتوث اتقفل — افتحه من إعدادات التليفون.', 'err');
+        } else {
+          setStatus('البلوتوث اتفتح ✅ دوس «ابحث عن أجهزة».', 'ok');
+        }
+      });
+    }
+  }
+
+  function collectOptionalServices() {
+    var list = DEFAULT_SERVICES.slice();
+    var extra = extraServicesEl.value.trim();
+    if (extra) {
+      extra.split(/[\s,;]+/).forEach(function (u) {
+        var t = u.trim();
+        if (t) list.push(t);
+      });
+    }
+    return list;
+  }
+
+  function onDisconnected() {
+    setStatus('انقطع الاتصال بالجهاز.', 'err');
+    logSys('انقطع الاتصال');
+    deviceCard.classList.add('hidden');
+    servicesCard.classList.add('hidden');
+    servicesList.innerHTML = '';
+    if (currentDevice) {
+      currentDevice.removeEventListener('gattserverdisconnected', onDisconnected);
+    }
+    currentDevice = null;
+  }
+
+  function propLabel(p) {
+    var labels = [];
+    if (p.read) labels.push('قراءة');
+    if (p.write) labels.push('كتابة');
+    if (p.writeWithoutResponse) labels.push('كتابة بدون رد');
+    if (p.notify) labels.push('إشعارات');
+    if (p.indicate) labels.push('indicate');
+    if (p.broadcast) labels.push('broadcast');
+    return labels.join(' · ') || 'مقيدة';
+  }
+
+  function buildCharacteristicUI(char, serviceUuid) {
+    var box = document.createElement('div');
+    box.className = 'char';
+
+    var title = document.createElement('div');
+    title.innerHTML = 'خاصية: <span class="uuid">' + char.uuid + '</span>';
+    box.appendChild(title);
+
+    var props = document.createElement('div');
+    props.className = 'props';
+    props.textContent = propLabel(char.properties);
+    box.appendChild(props);
+
+    var actions = document.createElement('div');
+    actions.className = 'actions';
+    box.appendChild(actions);
+
+    var valueEl = document.createElement('div');
+    valueEl.className = 'value';
+
+    if (char.properties.read) {
+      var readBtn = document.createElement('button');
+      readBtn.textContent = 'قراءة';
+      readBtn.onclick = function () {
+        char.readValue().then(function (v) {
+          var hex = bufToHex(v.buffer);
+          var txt = bufToText(v.buffer);
+          valueEl.textContent = 'HEX: ' + hex + (txt ? '  |  نص: ' + txt : '');
+          logLine('<span class="t">[' + now() + ']</span> <span class="svc">قراءة</span> ' +
+            '<span class="hex">' + hex + '</span> <span class="txt">' + escapeHtml(txt) + '</span>');
+        }).catch(function (err) {
+          setStatus(explainError(err), 'err');
+        });
+      };
+      actions.appendChild(readBtn);
+    }
+
+    if (char.properties.write || char.properties.writeWithoutResponse) {
+      var wbox = document.createElement('div');
+      wbox.className = 'writebox';
+      var input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'ltr';
+      input.placeholder = 'القيمة اللي هتكتبها';
+      var mode = document.createElement('select');
+      var o1 = document.createElement('option'); o1.value = 'hex'; o1.textContent = 'هيكس HEX';
+      var o2 = document.createElement('option'); o2.value = 'text'; o2.textContent = 'نص';
+      mode.appendChild(o1); mode.appendChild(o2);
+      var wbtn = document.createElement('button');
+      wbtn.textContent = 'كتابة';
+      wbtn.onclick = function () {
+        var bytes;
+        try {
+          bytes = (mode.value === 'hex') ? parseHexInput(input.value)
+            : new TextEncoder().encode(input.value);
+        } catch (e) {
+          setStatus(e.message, 'err');
+          return;
+        }
+        char.writeValue(bytes).then(function () {
+          valueEl.textContent = 'اتكتب: ' + bufToHex(bytes.buffer);
+          logLine('<span class="t">[' + now() + ']</span> <span class="svc">كتابة</span> ' +
+            '<span class="hex">' + bufToHex(bytes.buffer) + '</span>');
+          setStatus('تمت الكتابة ✅', 'ok');
+        }).catch(function (err) {
+          setStatus(explainError(err), 'err');
+        });
+      };
+      wbox.appendChild(input); wbox.appendChild(mode); wbox.appendChild(wbtn);
+      box.appendChild(wbox);
+    }
+
+    if (char.properties.notify || char.properties.indicate) {
+      var nbtn = document.createElement('button');
+      nbtn.textContent = 'تفعيل الإشعارات';
+      var listening = false;
+      var handler = function (ev) {
+        var v = ev.target.value;
+        var hex = bufToHex(v.buffer);
+        var txt = bufToText(v.buffer);
+        logLine('<span class="t">[' + now() + ']</span> <span class="svc">' + serviceUuid.slice(0, 8) + '… / ' + char.uuid.slice(0, 8) + '…</span><br>' +
+          '<span class="hex">' + hex + '</span>' + (txt ? ' <span class="txt">' + escapeHtml(txt) + '</span>' : ''));
+      };
+      nbtn.onclick = function () {
+        if (!listening) {
+          char.startNotifications().then(function () {
+            char.addEventListener('characteristicvaluechanged', handler);
+            listening = true;
+            nbtn.textContent = 'إيقاف الإشعارات';
+            setStatus('الإشعارات شغالة — أي قيمة جديدة هتظهر في السجل تحت.', 'ok');
+          }).catch(function (err) {
+            setStatus(explainError(err), 'err');
+          });
+        } else {
+          char.stopNotifications().then(function () {
+            char.removeEventListener('characteristicvaluechanged', handler);
+            listening = false;
+            nbtn.textContent = 'تفعيل الإشعارات';
+            setStatus('الإشعارات اتوقفت.', 'info');
+          }).catch(function (err) {
+            setStatus(explainError(err), 'err');
+          });
+        }
+      };
+      actions.appendChild(nbtn);
+    }
+
+    box.appendChild(valueEl);
+    return box;
+  }
+
+  function loadServices(device) {
+    servicesList.innerHTML = '';
+    setStatus('بنجيب الخدمات والخصائص…', 'info');
+    device.gatt.getPrimaryServices().then(function (services) {
+      if (!services.length) {
+        servicesList.innerHTML = '<p>الجهاز مفيهوش خدمات متاحة للصفحة. لو جهازك له خدمة خاصة، حط رقم الـ UUID بتاعها في خانة «خدمات إضافية» فوق واعمل بحث من جديد.</p>';
+        setStatus('مفيش خدمات ظاهرة.', 'err');
+        return;
+      }
+      var chain = Promise.resolve();
+      services.forEach(function (service) {
+        chain = chain.then(function () {
+          var card = document.createElement('div');
+          card.innerHTML = '<h3>خدمة: <span class="uuid">' + service.uuid + '</span></h3>';
+          servicesList.appendChild(card);
+          return service.getCharacteristics().then(function (chars) {
+            chars.forEach(function (char) {
+              card.appendChild(buildCharacteristicUI(char, service.uuid));
+            });
+          }).catch(function () {
+            var p = document.createElement('p');
+            p.className = 'props';
+            p.textContent = 'الخصائص مش متاحة للخدمة دي.';
+            card.appendChild(p);
+          });
+        });
+      });
+      return chain.then(function () {
+        setStatus('الاتصال تم ✅ عدد الخدمات: ' + services.length + ' — اختار أي خاصية واقرأ أو اكتب أو فعل الإشعارات.', 'ok');
+      });
+    }).catch(function (err) {
+      setStatus(explainError(err), 'err');
+    });
+  }
+
+  function connect(device) {
+    setStatus('جاري الاتصال بـ «' + (device.name || 'جهاز بدون اسم') + '»…', 'info');
+    device.gatt.connect().then(function () {
+      deviceCard.classList.remove('hidden');
+      servicesCard.classList.remove('hidden');
+      deviceInfo.innerHTML =
+        '<div>الاسم: <b>' + escapeHtml(device.name || 'بدون اسم') + '</b></div>' +
+        '<div>المعرف: <span class="uuid">' + device.id + '</span></div>';
+      loadServices(device);
+    }).catch(function (err) {
+      setStatus(explainError(err), 'err');
+      logSys('فشل الاتصال: ' + ((err && err.message) || err));
+    });
+  }
+
+  scanBtn.addEventListener('click', function () {
+    if (!checkSupport()) return;
+    var options;
+    try {
+      options = {
+        acceptAllDevices: true,
+        optionalServices: collectOptionalServices()
+      };
+    } catch (e) {
+      setStatus('في رقم UUID غلط في خانة الخدمات الإضافية — راجعه وحاول تاني.', 'err');
+      return;
+    }
+    setStatus('بندور على أجهزة بلوتوث قريبة… اختار جهازك من القايمة.', 'info');
+    navigator.bluetooth.requestDevice(options).then(function (device) {
+      if (currentDevice && currentDevice.gatt.connected) {
+        currentDevice.gatt.disconnect();
+      }
+      currentDevice = device;
+      device.addEventListener('gattserverdisconnected', onDisconnected);
+      connect(device);
+    }).catch(function (err) {
+      setStatus(explainError(err), 'err');
+    });
+  });
+
+  disconnectBtn.addEventListener('click', function () {
+    if (currentDevice && currentDevice.gatt && currentDevice.gatt.connected) {
+      currentDevice.gatt.disconnect();
+      setStatus('تم قطع الاتصال.', 'info');
+    }
+  });
+
+  clearLogBtn.addEventListener('click', function () {
+    logEl.innerHTML = '';
+  });
+
+  checkSupport();
+  checkAvailability();
+})();
+</script>
+</body>
+</html>
